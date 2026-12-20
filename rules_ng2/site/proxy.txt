@@ -3026,7 +3026,9 @@ domain:bdsmtubexxx.com
 domain:bdsmtv.cc
 domain:bearteach.com
 domain:beascoremodel.com
+domain:beastgames.com
 domain:beastiegals.com
+domain:beastphilanthropy.org
 domain:beastysexlinks.com
 domain:beastythumbs.com
 domain:beatbd.com
@@ -4305,6 +4307,7 @@ domain:bokepvidz.com
 domain:boldgrid.com
 domain:bolehvpn.net
 domain:bollywoodlife.com
+domain:bolt.new
 domain:boltdns.net
 domain:bondagecomixxx.net
 domain:bondagesex-xxx.com
@@ -8559,6 +8562,7 @@ domain:feacbook.com
 domain:feacbooke.com
 domain:feacebook.com
 domain:feanonlinear.com
+domain:feastables.com
 domain:featurecam.com
 domain:fecbbok.com
 domain:fecbooc.com
@@ -10293,6 +10297,8 @@ domain:gopetition.com
 domain:gopivotal.com
 domain:gopivotal.net
 domain:goporngate.com
+domain:goq.co.jp
+domain:goqsystem.com
 domain:goragay.com
 domain:gordonmoore.com
 domain:goreforum.com
@@ -13487,6 +13493,7 @@ domain:kktix.com
 domain:kktv.com.tw
 domain:kktv.me
 domain:klik.me
+domain:kling.ai
 domain:kmdhyy.com
 domain:kmeleonbrowser.org
 domain:kmff17.com
@@ -13996,6 +14003,9 @@ domain:looti.net
 domain:lostbetsgames.com
 domain:lotcrap.com
 domain:louisvuitton.com
+domain:lovable.app
+domain:lovable.dev
+domain:lovableproject.com
 domain:lovart.ai
 domain:love-sextoys.co.uk
 domain:love4porn.com
@@ -14062,6 +14072,7 @@ domain:luckymobile.ca
 domain:luckysrv.de
 domain:ludepress.com
 domain:lululu.one
+domain:lunchly.com
 domain:lunchwithpype.com
 domain:luoli.info
 domain:luotihg-tv.buzz
@@ -15584,6 +15595,9 @@ domain:mr-tireman.jp
 domain:mradx.net
 domain:mray.club
 domain:mrbdsm.com
+domain:mrbeast.store
+domain:mrbeastburger.com
+domain:mrbeastjobs.com
 domain:mrchewsasianbeaver.com
 domain:mrcong.com
 domain:mrdeepfakes.com
@@ -19983,6 +19997,7 @@ domain:sgspt.buzz
 domain:sh-xuxingda.com
 domain:sh83.xyz
 domain:shadbase.com
+domain:shadcn.com
 domain:shadeyouvpn.com
 domain:shadowlaunch.com
 domain:shadowslaves.com
@@ -21609,6 +21624,7 @@ domain:themeforest.net
 domain:themercury.com.au
 domain:themessengeradelaide.com.au
 domain:themilfmovies.com
+domain:themostdangerousgames.com
 domain:themoviedb.org
 domain:thenationalpulse.com
 domain:thenewgirlspooping.com
@@ -22269,6 +22285,7 @@ domain:turbobit.net
 domain:turbogvideos.com
 domain:turbohide.com
 domain:turbopages.org
+domain:turborepo.dev
 domain:turborepo.org
 domain:turbotax.com
 domain:turkeyblocks.org
@@ -22717,6 +22734,9 @@ domain:v-av.com
 domain:v.gd
 domain:v.ps
 domain:v.recipes
+domain:v0.app
+domain:v0.com
+domain:v0.dev
 domain:v2.help
 domain:v2.hysteria.network
 domain:v2ex.co
@@ -22888,7 +22908,9 @@ domain:veporn.com
 domain:vepornhd.club
 domain:veporno.net
 domain:vercel-dns.com
+domain:vercel-insights.com
 domain:vercel-status.com
+domain:vercel-storage.com
 domain:vercel.app
 domain:vercel.blog
 domain:vercel.com
