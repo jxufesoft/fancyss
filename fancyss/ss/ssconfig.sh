@@ -543,30 +543,40 @@ sync_dns_ipv6_policy() {
 runtime_base_rules_stamp() {
 	local geosite_dat="$1"
 	local geoip_dat="$2"
-	md5sum "${geosite_dat}" "${geoip_dat}" 2>/dev/null | awk '{printf "%s%s", (NR>1 ? ":" : ""), $1} END{printf "\n"}'
+	local presets_file="${3:-}"
+	{
+		md5sum "${geosite_dat}" "${geoip_dat}" 2>/dev/null
+		[ -n "${presets_file}" ] && [ -r "${presets_file}" ] && md5sum "${presets_file}" 2>/dev/null
+	} | awk '{printf "%s%s", (NR>1 ? ":" : ""), $1} END{printf "\n"}'
 }
 
 ensure_runtime_base_rules() {
 	local geotool_bin="/koolshare/bin/geotool"
 	local geosite_dat="/koolshare/ss/rules_ng2/dat/geosite.dat"
 	local geoip_dat="/koolshare/ss/rules_ng2/dat/geoip.dat"
+	local presets_file="/koolshare/ss/rules_ng2/meta/presets.json"
 	local stamp_file="/tmp/.fss_base_rules.stamp"
 	local cur_stamp="" saved_stamp=""
+	local smartdns_foreign_policy="0"
+	[ "${ss_basic_dns_plan:-}" = "2" ] && smartdns_foreign_policy="1"
 	if [ "${FSS_RUNTIME_BASE_RULES_READY:-0}" = "1" ] && \
 		[ -s "/tmp/chnlist.txt" ] && [ -s "/tmp/gfwlist.txt" ] && \
 		[ -s "/tmp/rotlist.txt" ] && [ -s "/tmp/block_list.txt" ] && \
-		[ -s "/tmp/chnroute.txt" ] && [ -s "/tmp/chnroute6.txt" ]; then
+		[ -s "/tmp/chnroute.txt" ] && [ -s "/tmp/chnroute6.txt" ] && \
+		{ [ "${smartdns_foreign_policy}" != "1" ] || [ -s "/tmp/fss_smartdns_vendor_base.txt" ]; }; then
 		return 0
 	fi
-	if [ ! -x "${geotool_bin}" ] || [ ! -s "${geosite_dat}" ] || [ ! -s "${geoip_dat}" ]; then
+	if [ ! -x "${geotool_bin}" ] || [ ! -s "${geosite_dat}" ] || [ ! -s "${geoip_dat}" ] ||
+		{ [ "${smartdns_foreign_policy}" = "1" ] && [ ! -s "${presets_file}" ]; }; then
 		echo_date "缺少 geotool 或 rules_ng2 geodata 文件，无法导出基础规则！"
 		return 1
 	fi
-	cur_stamp="$(runtime_base_rules_stamp "${geosite_dat}" "${geoip_dat}")"
+	cur_stamp="$(runtime_base_rules_stamp "${geosite_dat}" "${geoip_dat}" "${presets_file}")"
 	if [ -n "${cur_stamp}" ] && [ -s "${stamp_file}" ] && \
 		[ -s "/tmp/chnlist.txt" ] && [ -s "/tmp/gfwlist.txt" ] && \
 		[ -s "/tmp/rotlist.txt" ] && [ -s "/tmp/block_list.txt" ] && \
-		[ -s "/tmp/chnroute.txt" ] && [ -s "/tmp/chnroute6.txt" ]; then
+		[ -s "/tmp/chnroute.txt" ] && [ -s "/tmp/chnroute6.txt" ] && \
+		{ [ "${smartdns_foreign_policy}" != "1" ] || [ -s "/tmp/fss_smartdns_vendor_base.txt" ]; }; then
 		IFS= read -r saved_stamp < "${stamp_file}" 2>/dev/null || saved_stamp=""
 		if [ "${saved_stamp}" = "${cur_stamp}" ]; then
 			FSS_RUNTIME_BASE_RULES_READY="1"
@@ -587,13 +597,22 @@ ensure_runtime_base_rules() {
 	local ret=$?
 	rm -f "${plan_file}"
 	if [ "${ret}" = "0" ]; then
-		if [ -n "${cur_stamp}" ]; then
-			printf '%s\n' "${cur_stamp}" > "${stamp_file}.tmp.$$" && mv -f "${stamp_file}.tmp.$$" "${stamp_file}"
+		if [ "${smartdns_foreign_policy}" = "1" ]; then
+			fss_collect_foreign_proxy_domains \
+				"/tmp/fss_smartdns_vendor_base.txt" \
+				"${presets_file}" "${geosite_dat}" "${geotool_bin}" || ret=1
 		fi
-		FSS_RUNTIME_BASE_RULES_READY="1"
-		return 0
+		if [ "${ret}" = "0" ]; then
+			if [ -n "${cur_stamp}" ]; then
+				printf '%s\n' "${cur_stamp}" > "${stamp_file}.tmp.$$" && mv -f "${stamp_file}.tmp.$$" "${stamp_file}"
+			fi
+			FSS_RUNTIME_BASE_RULES_READY="1"
+			return 0
+		fi
+		echo_date "生成 SmartDNS 海外服务商强制分组名单失败！"
+	else
+		echo_date "geotool 批量导出基础规则失败！"
 	fi
-	echo_date "geotool 批量导出基础规则失败！"
 	return 1
 }
 
@@ -1463,6 +1482,8 @@ restore_conf() {
 		rm -f /tmp/rotlist.txt
 		rm -f /tmp/chnroute.txt
 		rm -f /tmp/chnroute6.txt
+		rm -f /tmp/fss_smartdns_vendor_base.txt
+		rm -f /tmp/fss_smartdns_vendor_foreign.txt
 		rm -f /tmp/.fss_base_rules.stamp
 		rm -f /tmp/.fss_dnsmasq_applied.sig
 		rm -f /tmp/.fss_airport_dns_runtime.stamp

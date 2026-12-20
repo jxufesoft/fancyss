@@ -138,6 +138,14 @@ resolv_test(){
 		RESULT_FILE=/tmp/upload/dns_cdn_china.txt
 		LISTS_FILE=$(cat /tmp/chnlist.txt | shuf -n 500)
 		;;
+	7|apple-us)
+		RESULT_FILE=/tmp/upload/dns_cdn_apple_us.txt
+		LISTS_FILE=$(/koolshare/bin/geotool export -i "${GEOSITE_DAT}" -c apple -f domain 2>/dev/null | awk 'NF && !seen[tolower($0)]++' | shuf -n 100)
+		;;
+	8|google-us)
+		RESULT_FILE=/tmp/upload/dns_cdn_google_us.txt
+		LISTS_FILE=$(/koolshare/bin/geotool export -i "${GEOSITE_DAT}" -c google -f domain 2>/dev/null | awk 'NF && !seen[tolower($0)]++' | shuf -n 100)
+		;;
 	esac
 	true >${RESULT_FILE}
 	usleep 100000

@@ -618,15 +618,27 @@ smartdns_generate_runtime_conf() {
 	local listen_port="7913"
 	local airport_servers="$3"
 	local cache_file="/tmp/smartdns_${mode}.cache" cache_key=""
+	local vendor_base_file="/tmp/fss_smartdns_vendor_base.txt"
+	local vendor_foreign_file="/tmp/fss_smartdns_vendor_foreign.txt"
 	if [ "${AIRPORT_DNS_ACTIVE}" = "1" ] && [ -z "${airport_servers}" ];then
 		airport_servers="$(smartdns_prepare_airport_servers)" || return 1
 	fi
-	if [ -n "${airport_servers}" ];then
+	if [ -s "${vendor_base_file}" ]; then
+		fss_expand_foreign_proxy_domains "${vendor_base_file}" "${vendor_foreign_file}" \
+			/tmp/chnlist.txt /tmp/gfwlist.txt /tmp/rotlist.txt \
+			/tmp/white_list.txt /tmp/black_list.txt \
+			/tmp/ss_node_domains.txt /tmp/ss_node_domains_airport_*.txt \
+			"${FSS_SHUNT_RUNTIME_PROXY_FILE:-/tmp/ss_shunt_proxy.txt}" || return 1
+	else
+		rm -f "${vendor_foreign_file}"
+	fi
+	if [ -n "${airport_servers}" ] || [ -s "${vendor_foreign_file}" ];then
 		# An answer cached while an old dedicated group was empty belongs to a
 		# different policy. Keep these entries apart from the ordinary node cache.
 		cache_key=$({
 			printf '%s\n' "${curr_node_hash}" "${airport_servers}"
 			md5sum /tmp/ss_node_domains_airport_*.txt 2>/dev/null
+			[ -s "${vendor_foreign_file}" ] && md5sum "${vendor_foreign_file}" 2>/dev/null
 		} | md5sum | awk '{print $1}')
 		cache_file="/tmp/smartdns_${mode}_airport_${cache_key}.cache"
 	fi
@@ -655,6 +667,7 @@ domain-set -name rotlist -file /tmp/rotlist.txt
 domain-set -name white_list -file /tmp/white_list.txt
 domain-set -name black_list -file /tmp/black_list.txt
 EOF
+	[ -s "${vendor_foreign_file}" ] && echo "domain-set -name vendor_foreign -file ${vendor_foreign_file}" >> "${outfile}"
 	local direct_chn_group="chn"
 	[ "${mode}" = "3" ] && direct_chn_group="chn0"
 	local _nl='
@@ -725,6 +738,10 @@ domain-rules /domain-set:gfwlist/ -p #4:gfwlist,#6:gfwlist6 -c none -n gfw
 domain-rules /domain-set:black_list/ -p #4:black_list,#6:black_list6 -c none -n gfw
 domain-rules /domain-set:rotlist/ -p #4:router,#6:router6 -c none -n gfw
 EOF
+	# Last same-domain rule wins. More-specific domains are promoted into the
+	# generated policy above, so China-direct and dedicated-DNS exceptions cannot
+	# pull an overseas provider domain back out of the gfw group.
+	[ -s "${vendor_foreign_file}" ] && echo "domain-rules /domain-set:vendor_foreign/ -p #4:gfwlist,#6:gfwlist6 -c none -n gfw" >> "${outfile}"
 	[ -s /tmp/smartdns_nocache.txt ] && echo "domain-rules /domain-set:nocache/ -no-cache" >> "${outfile}"
 	case "${mode}" in
 	1)

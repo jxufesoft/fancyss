@@ -170,3 +170,125 @@ smartdns_chnlist_noipset_sig() {
 	EOF
 	printf '%s\n' "${sig}"
 }
+
+# Collect every geosite category that the current rules classify as a proxy
+# service collection. Presets are the project's own policy manifest, so new
+# overseas providers added by rule updates are picked up without a second list.
+fss_collect_foreign_proxy_domains() {
+	local outfile="$1"
+	local presets_file="$2"
+	local geosite_file="$3"
+	local geotool_bin="$4"
+	local rawfile="${outfile}.raw.$$"
+	local category_file="${outfile}.category.$$"
+	local categories="" category=""
+	local skipped=0
+
+	[ -n "${outfile}" ] && [ -r "${presets_file}" ] && [ -s "${geosite_file}" ] &&
+		[ -x "${geotool_bin}" ] || return 1
+	categories="$(jq -r '
+		.[] | select((.policy // "") == "proxy") | .site[]?
+	' "${presets_file}" 2>/dev/null | awk '
+		/^[a-z0-9][a-z0-9-]*$/ && !seen[$0]++ { print }
+	')"
+	if [ -z "${categories}" ]; then
+		echo_date "presets 中没有可用的 proxy 域名分类。"
+		return 1
+	fi
+	: > "${rawfile}" || return 1
+	for category in ${categories}; do
+		if "${geotool_bin}" export -i "${geosite_file}" -c "${category}" -f domain > "${category_file}" 2>/dev/null &&
+			[ -s "${category_file}" ]; then
+			cat "${category_file}" >> "${rawfile}"
+		else
+			skipped=$((skipped + 1))
+		fi
+	done
+	rm -f "${category_file}"
+	if [ "${skipped}" -gt 0 ]; then
+		echo_date "SmartDNS 海外策略：已跳过 ${skipped} 个当前 geosite 中不存在的 proxy 分类。"
+	fi
+	if [ ! -s "${rawfile}" ] ||
+		! fss_write_foreign_proxy_domains "${outfile}" "${rawfile}"; then
+		rm -f "${rawfile}"
+		return 1
+	fi
+	rm -f "${rawfile}"
+}
+
+# Normalize a foreign-provider domain set and optionally include more-specific
+# domains from other SmartDNS rule files when covered by one of its suffixes.
+# The effective list is rendered by the last same-domain rule, so domestic
+# exceptions cannot override a provider's forced gfw policy.
+fss_write_foreign_proxy_domains() {
+	local outfile="$1"
+	local vendor_raw="$2"
+	local tmpfile="${outfile}.$$"
+
+	[ -n "${outfile}" ] && [ -r "${vendor_raw}" ] || return 1
+	shift 2
+	awk '
+		BEGIN {
+			for (i = 2; i < ARGC; i++) {
+				probe = ""
+				result = (getline probe < ARGV[i])
+				close(ARGV[i])
+				if (result < 0) ARGV[i] = ""
+			}
+		}
+		function normalize(value) {
+			sub(/\r$/, "", value)
+			sub(/#.*/, "", value)
+			gsub(/^[ \t]+|[ \t]+$/, "", value)
+			sub(/^\*\./, "", value)
+			sub(/^\./, "", value)
+			sub(/\.$/, "", value)
+			return tolower(value)
+		}
+		function valid_domain(value) {
+			return value ~ /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/
+		}
+		function covered_by_vendor(value, parent) {
+			parent = value
+			while (index(parent, ".") > 0) {
+				if (parent in vendor) return 1
+				parent = substr(parent, index(parent, ".") + 1)
+			}
+			return (parent in vendor)
+		}
+		FILENAME == ARGV[1] {
+			d = normalize($0)
+			if (valid_domain(d)) {
+				vendor[d] = 1
+				if (!(d in emitted)) {
+					emitted[d] = 1
+					print d
+				}
+			}
+			next
+		}
+		{
+			d = normalize($0)
+			if (valid_domain(d) && !(d in emitted) && covered_by_vendor(d)) {
+				emitted[d] = 1
+				print d
+			}
+		}
+	' "${vendor_raw}" "$@" > "${tmpfile}" || {
+		rm -f "${tmpfile}"
+		return 1
+	}
+	mv -f "${tmpfile}" "${outfile}" 2>/dev/null || {
+		rm -f "${tmpfile}"
+		return 1
+	}
+}
+
+fss_expand_foreign_proxy_domains() {
+	local base_file="$1"
+	local outfile="$2"
+	shift 2
+
+	[ -r "${base_file}" ] || return 1
+	fss_write_foreign_proxy_domains "${outfile}" "${base_file}" "$@"
+}

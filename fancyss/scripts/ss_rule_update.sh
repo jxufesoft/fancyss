@@ -2,7 +2,7 @@
 . /koolshare/scripts/base.sh
 . /koolshare/scripts/ss_update_common.sh
 . /koolshare/scripts/ss_cron.sh
-URL_MAIN="https://raw.githubusercontent.com/hq450/fancyss/3.0/rules_ng2"
+URL_MAIN="https://raw.githubusercontent.com/jxufesoft/fancyss/3.0/rules_ng2"
 # Some BusyBox versions require the last path component to exist for
 # readlink -f. That component is absent between the two directory renames.
 resolve_rules_dir() {

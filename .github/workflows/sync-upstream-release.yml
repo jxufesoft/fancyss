@@ -1,0 +1,94 @@
+name: Sync upstream and publish fork release
+
+on:
+  schedule:
+    # 06:00 CST daily, after the upstream and fork 04:30 geodata refresh.
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fancyss-rules-auto-update
+  cancel-in-progress: false
+
+jobs:
+  sync-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout fork 3.0
+        uses: actions/checkout@v7
+        with:
+          ref: "3.0"
+          fetch-depth: 100
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install release dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends jq gzip python3-yaml
+
+      - name: Merge upstream without publishing on conflict
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/hq450/fancyss.git 2>/dev/null || true
+          git fetch --no-tags upstream 3.0
+          if git merge-base --is-ancestor upstream/3.0 HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Upstream has no new commits."
+            exit 0
+          fi
+          current_version=$(tr -d '\r\n' < fancyss/ss/version)
+          if ! git merge --no-commit --no-ff upstream/3.0; then
+            echo "Upstream merge has conflicts; refusing to publish."
+            git diff --name-only --diff-filter=U
+            exit 1
+          fi
+          echo "current_version=${current_version}" >> "$GITHUB_ENV"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+          # Upstream rule-only refreshes are data updates. Runtime rule updates
+          # already consume fork rules, so they do not require a new package.
+          if git diff --cached --name-only |
+            grep -Ev '^(rules/|rules_ng/|rules_ng2/|fancyss/ss/rules_ng2/|fancyss/res/shunt_manifest\.json\.js$)' |
+            grep -q .; then
+            echo "release_needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_needed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test merged source
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          sh scripts/tests/smartdns-foreign-policy.sh
+          sh scripts/tests/dns-test-vendor-us.sh
+          sh scripts/tests/fork-update-channel.sh
+          sh scripts/tests/fork-version.sh
+
+      - name: Bump fork version and rebuild all packages
+        if: steps.merge.outputs.changed == 'true' && steps.merge.outputs.release_needed == 'true'
+        run: |
+          set -eu
+          upstream_version=$(git show upstream/3.0:fancyss/ss/version | tr -d '\r\n')
+          fork_version=$(sh scripts/update_fork_version.sh "$upstream_version" "$current_version")
+          printf '%s\n' "$fork_version" > fancyss/ss/version
+          echo "Fork release: upstream ${upstream_version}, fork ${fork_version}"
+          ./build.sh
+          git add -A
+          git commit -m "chore(release): sync upstream and publish fork ${fork_version}"
+
+      - name: Commit rule-only upstream merge
+        if: steps.merge.outputs.changed == 'true' && steps.merge.outputs.release_needed != 'true'
+        run: |
+          git add -A
+          git commit --no-edit
+
+      - name: Push tested merge or fork release
+        if: steps.merge.outputs.changed == 'true'
+        run: git push origin HEAD:3.0

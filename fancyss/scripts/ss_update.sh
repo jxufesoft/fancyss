@@ -1,7 +1,7 @@
 #!/bin/sh
 . /koolshare/scripts/base.sh
 . /koolshare/scripts/ss_update_common.sh
-main_url="https://raw.githubusercontent.com/hq450/fancyss/3.0/packages"
+main_url="https://raw.githubusercontent.com/jxufesoft/fancyss/3.0/packages"
 
 install_verified_package() {
 	local archive="$1" online="$2" arch="$3" edition="$4" dir=/tmp/shadowsocks

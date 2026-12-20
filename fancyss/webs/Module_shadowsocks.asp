@@ -21586,7 +21586,7 @@ function version_show() {
 	if(!db_ss["ss_basic_version_local"]) db_ss["ss_basic_version_local"] = "0.0.0"
 	$("#ss_version_show").html("<a class='hintstyle' href='javascript:void(0);'><i>当前版本：" + db_ss['ss_basic_version_local'] + "</i></a>");
 	$.ajax({
-		url: 'https://raw.githubusercontent.com/hq450/fancyss/3.0/packages/version.json.js',
+		url: 'https://raw.githubusercontent.com/jxufesoft/fancyss/3.0/packages/version.json.js',
 		type: 'GET',
 		dataType: 'json',
 		success: function(res) {
@@ -22502,6 +22502,24 @@ function dns_test(s) {
 		var note1 = '1. chnlist的域名清单来自：<a href="https://github.com/felixonmars/dnsmasq-china-list" target="_blank"><em><u>https://github.com/felixonmars/dnsmasq-china-list</u></em></a> 的accelerated-domains.china.conf，并经过fancyss项目整理。';
 		var note2 = '2. 由于chnlist清单较长，将每次随机选取100个域名进行测试！由于chnlist收录的域名条件位解析结果或者NS服务器在国内，所以很多域名解析到国外是正常的！';
 	}
+	else if(s == 7){
+		//apple us
+		$("#log_dig").show();
+		$("#log_resv").hide();
+		dns_log["ss_basic_logname"] = "dns_cdn_apple_us";
+		var note1 = '1. Apple US的域名清单来自rules_ng2 geosite.dat的apple分类，包含Apple全部域名，并由fancyss项目去重整理。';
+		var note2 = '2. 当前策略将全部Apple域名强制分配到gfw分组，理想情况下抽样测试结果应该全部是海外IP地址，没有大陆IP地址！';
+		var note3 = '3. 由于清单较长，将每次随机选取最多100个域名进行测试！解析结果和速度可能受节点、DNS方案、上游DNS缓存等因素影响，本测试也无法判断解析结果正确性，结果仅供参考！';
+	}
+	else if(s == 8){
+		//google us
+		$("#log_dig").show();
+		$("#log_resv").hide();
+		dns_log["ss_basic_logname"] = "dns_cdn_google_us";
+		var note1 = '1. Google US的域名清单来自rules_ng2 geosite.dat的google分类，包含Google全部域名，并由fancyss项目去重整理。';
+		var note2 = '2. 当前策略将全部Google域名强制分配到gfw分组，理想情况下抽样测试结果应该全部是海外IP地址，没有大陆IP地址！';
+		var note3 = '3. 由于清单较长，将每次随机选取最多100个域名进行测试！解析结果和速度可能受节点、DNS方案、上游DNS缓存等因素影响，本测试也无法判断解析结果正确性，结果仅供参考！';
+	}
 	else if(s == 6){
 		$("#log_dig").hide();
 		$("#log_resv").show();
@@ -22554,6 +22572,12 @@ function get_dns_log(s) {
 	}
 	else if(s == 5){
 		var file = '/_temp/dns_cdn_china.txt';
+	}
+	else if(s == 7){
+		var file = '/_temp/dns_cdn_apple_us.txt';
+	}
+	else if(s == 8){
+		var file = '/_temp/dns_cdn_google_us.txt';
 	}
 	else if(s == 6){
 		var file = '/_temp/dns_dig_result.txt';
@@ -25623,6 +25647,8 @@ function toggleKeyMask(o, show){
 																{ suffix:'<a type="button" class="ss_btn" style="cursor:pointer" onclick="dns_test(1)">测试cdn</a>&nbsp;&nbsp;'},
 																{ suffix:'<a type="button" class="ss_btn" style="cursor:pointer" onclick="dns_test(2)">测试apple china</a>&nbsp;&nbsp;'},
 																{ suffix:'<a type="button" class="ss_btn" style="cursor:pointer" onclick="dns_test(3)">测试google china</a>&nbsp;&nbsp;'},
+																{ suffix:'<a type="button" class="ss_btn" style="cursor:pointer" onclick="dns_test(7)">测试apple us</a>&nbsp;&nbsp;'},
+																{ suffix:'<a type="button" class="ss_btn" style="cursor:pointer" onclick="dns_test(8)">测试google us</a>&nbsp;&nbsp;'},
 																{ suffix:'<a type="button" class="ss_btn" style="cursor:pointer" onclick="dns_test(4)">测试gfwlist</a>&nbsp;&nbsp;'},
 																{ suffix:'<a type="button" class="ss_btn" style="cursor:pointer" onclick="dns_test(5)">测试chnlist</a>&nbsp;&nbsp;'},
 															]},
