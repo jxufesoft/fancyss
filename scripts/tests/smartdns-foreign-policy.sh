@@ -100,11 +100,11 @@ mkdir -p "$runtime"
 sed -n '/^runtime_base_rules_stamp() {/,/^}/p; /^ensure_runtime_base_rules() {/,/^}/p' \
 	"$repo/fancyss/ss/ssconfig.sh" |
 	sed \
+		-e "s|/tmp/|$runtime/|g" \
 		-e "s|/koolshare/bin/geotool|$tmp/geotool|g" \
 		-e "s|/koolshare/ss/rules_ng2/dat/geosite.dat|$tmp/geosite.dat|g" \
 		-e "s|/koolshare/ss/rules_ng2/dat/geoip.dat|$tmp/geoip.dat|g" \
-		-e "s|/koolshare/ss/rules_ng2/meta/presets.json|$tmp/presets.json|g" \
-		-e "s|/tmp/|$runtime/|g" > "$tmp/ensure.sh"
+		-e "s|/koolshare/ss/rules_ng2/meta/presets.json|$tmp/presets.json|g" > "$tmp/ensure.sh"
 . "$tmp/ensure.sh"
 
 # The integration geotool handles both the base batch plan and category export.
