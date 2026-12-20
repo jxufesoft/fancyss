@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: "3.0"
-          fetch-depth: 100
+          fetch-depth: 1
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install release dependencies
@@ -43,17 +43,20 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "${{ inputs.publish_current || false }}" = "true" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "release_needed=true" >> "$GITHUB_OUTPUT"
+            echo "publish_current=true" >> "$GITHUB_OUTPUT"
+            echo "current_version=$(tr -d '\r\n' < fancyss/ss/version)" >> "$GITHUB_ENV"
+            echo "Publishing current fork commit without a version bump."
+            exit 0
+          fi
+          # A real upstream merge needs history but not historical blobs. This
+          # avoids repeatedly downloading every large old release archive.
+          git fetch --unshallow --filter=blob:none --no-tags origin 3.0
           git remote add upstream https://github.com/hq450/fancyss.git 2>/dev/null || true
-          git fetch --no-tags upstream 3.0
+          git fetch --no-tags --filter=blob:none upstream 3.0
           if git merge-base --is-ancestor upstream/3.0 HEAD; then
-            if [ "${{ inputs.publish_current || false }}" = "true" ]; then
-              echo "changed=true" >> "$GITHUB_OUTPUT"
-              echo "release_needed=true" >> "$GITHUB_OUTPUT"
-              echo "publish_current=true" >> "$GITHUB_OUTPUT"
-              echo "current_version=$(tr -d '\r\n' < fancyss/ss/version)" >> "$GITHUB_ENV"
-              echo "Publishing current fork commit without a version bump."
-              exit 0
-            fi
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Upstream has no new commits."
             exit 0
