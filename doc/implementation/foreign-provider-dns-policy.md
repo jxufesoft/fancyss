@@ -52,6 +52,111 @@ SmartDNS 按最长后缀匹配，因此生成配置前还会扫描当前有效�
 结果分别写入 `/tmp/upload/dns_cdn_apple_us.txt` 和
 `dns_cdn_google_us.txt`。原 Apple China、Google China 测试不变。
 
+## IPv6 透明代理
+
+### 启用前检查
+
+启用前应完成两项准备：
+
+1. 备份路由器的 `.CFG` 设置和 JFFS 分区。该设置保存在插件 DBus 配置中，
+   不随源码提交，但恢复整机备份时应包含当前配置。
+2. 确认固件存在 `ip6tables` 的 `mangle` 和 `filter` 表，并确认 WAN/LAN
+   IPv6 正常。代理节点还必须能够访问目标 IPv6 地址或域名。
+
+插件应用设置时会检查 `ip6tables -t mangle` 和
+`ip6tables -t filter`。任一能力缺失时，插件会关闭 IPv6 代理并回退到
+IPv4 模式，避免启动失败。
+
+### 开启方法
+
+在 fancyss 设置页勾选 **开启ipv6代理**，然后点击 **保存&应用**。
+应用期间插件会重启，状态先显示等待；完成后应显示：
+
+```text
+国外IPv4 ✓
+国外IPv6 ✓
+国内连接 ✓
+```
+
+通过路由器终端可确认设置已持久化：
+
+```sh
+dbus get ss_basic_proxy_ipv6
+```
+
+返回 `1` 表示开启，`0` 表示关闭。配置文件中的
+`/tmp/.fss_ipv6_proxy_deferred` 存在时，表示 IPv6 代理因启动环境暂未
+就绪而延迟，不应把页面上的暂时勾选视为已生效。
+
+### 开启后的 DNS 行为
+
+开启 IPv6 代理后，SmartDNS 使用 `force-AAAA-SOA no`，不再抑制代理域名
+的 AAAA 查询。实际返回的海外 AAAA 仍应按域名进入 `gfw` 组，国内域名
+进入 `chn` 组。
+
+可在局域网主机向路由器查询：
+
+```sh
+dig @192.168.50.1 www.google.com AAAA +short
+dig @192.168.50.1 www.apple.com AAAA +short
+dig @192.168.50.1 www.facebook.com AAAA +short
+dig @192.168.50.1 www.baidu.com AAAA +short
+```
+
+应将示例中的 `192.168.50.1` 替换为实际路由器 LAN 地址。Google、Apple、
+Meta 等域名应返回公网 AAAA；百度、QQ、淘宝等应返回国内 AAAA。
+`openai.com`、`x.com` 根域在公网没有 AAAA，空结果属于正常现象。
+
+### 透明代理验证
+
+以下命令强制发起 IPv6 连接，用来确认流量不是只完成了 AAAA 解析：
+
+```sh
+curl -6 -sS -o /dev/null -w \
+  'http=%{http_code} remote_ip=%{remote_ip}\n' \
+  https://www.google.com/generate_204
+
+curl -6 -fsSL https://www.cloudflare.com/cdn-cgi/trace
+```
+
+Cloudflare trace 中的 `ip` 表示目标看到的出口地址，`loc` 和 `colo`
+表示代理出口地区。验证时应同时检查本机 IPv6 地址：若本机使用运营商
+地址，而目标看到的是代理节点出口，HTTP 请求的 `remote_ip` 又是目标 IPv6
+地址，才能确认 IPv6 请求经过了透明代理，而不是直接走本地运营商。
+
+2026-12-20 在 RT-BE86U、固件 `3006.102.6`、fancyss `3.6.10011`
+上实测：
+
+- `ss_basic_proxy_ipv6=1`；
+- 页面显示国外 IPv4、国外 IPv6、国内连接全部通过；
+- 本机为运营商 `240e:…` IPv6 地址，代理出口为目标看到的美国洛杉矶节点地址；
+- `www.google.com/generate_204` 经 IPv6 目标返回 HTTP 204；
+- Cloudflare trace 的远端为 Cloudflare IPv6 地址，出口位置为 `US/LAX`；
+- Google、Apple、Meta、Microsoft、OpenAI 可用域名、Netflix、Telegram
+  均能返回公网 AAAA，百度、QQ、淘宝返回国内 AAAA。
+
+代理节点可能以 IPv4 访问最终目标，因此“客户端到目标使用 IPv6 透明代理”
+不等于目标看到的源地址一定是 IPv6。节点出口地址和地区会随订阅切换，
+不应写死为固定验证值。
+
+部分 IPv6 站点可能因节点到目标的路由、目标侧 TLS 策略或 IPv6-only
+可达性而失败。应同时测试多个代表性站点；单个 TLS 错误不能单独证明
+IPv6 透明代理未生效。
+
+### 关闭与回退
+
+取消勾选 **开启ipv6代理** 并再次点击 **保存&应用** 即可关闭。关闭后：
+
+- 页面中的“国外IPv6”状态不再代表 IPv6 流量经过代理；
+- SmartDNS 会根据普通代理域名策略处理 AAAA；
+- 已经返回给客户端的 AAAA 可能仍被客户端缓存，需要等待 TTL 过期或
+  清理客户端与 DNS 缓存。
+
+不能仅依赖关闭 IPv6 代理来保证所有 `gfw` 域名都不返回 AAAA。实测中
+关闭该开关时，部分 `gfw` 域名仍返回真实 AAAA。若要求代理域名只使用
+IPv4，应在关闭 IPv6 代理后额外确认所有目标域名的 AAAA 均被抑制；
+需要 IPv6 访问时则应像本文实测一样保持 IPv6 透明代理开启并验证出口。
+
 ## 验证
 
 ```sh
