@@ -51,6 +51,7 @@ assert data['permissions']['contents']=='write'
 assert data['concurrency']['group']=='fancyss-rules-auto-update'
 triggers = data.get('on', data.get(True))
 assert 'schedule' in triggers and 'workflow_dispatch' in triggers
+assert data['jobs']['sync-release']['steps'][0]['with']['submodules']=='recursive'
 assert 'git merge --no-commit --no-ff upstream/3.0' in text
 assert 'refusing to publish' in text
 assert text.index('Test merged source') < text.index('Bump fork version and rebuild all packages')

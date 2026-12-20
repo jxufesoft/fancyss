@@ -29,6 +29,7 @@ jobs:
         with:
           ref: "3.0"
           fetch-depth: 1
+          submodules: recursive
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install release dependencies
