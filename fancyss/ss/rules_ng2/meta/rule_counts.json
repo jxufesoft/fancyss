@@ -1,15 +1,15 @@
 {
-  "generated_at": 1798679759,
-  "date": "2026-12-31",
+  "generated_at": 1798767151,
+  "date": "2027-01-01",
   "source": "geotool",
   "dat": {
     "geosite.dat": {
-      "md5": "73598b82c26df11b9ecb6514e026e37b",
-      "size": 2806293
+      "md5": "0399df765438788b71f11ec8edb7d043",
+      "size": 2806304
     },
     "geoip.dat": {
-      "md5": "b8c7474bff9dae7a015a6e62c22bc6ad",
-      "size": 83112
+      "md5": "16c0e34978960c857a632dce9038f04c",
+      "size": 83266
     }
   },
   "site": {
@@ -113,7 +113,7 @@
       "total": 132
     },
     "proxy": {
-      "total": 25993
+      "total": 25994
     },
     "pubg": {
       "total": 15
@@ -153,10 +153,10 @@
       "ipv6": 79
     },
     "cn": {
-      "total": 5407,
+      "total": 5414,
       "ipv4": 4102,
-      "ipv6": 1305,
-      "ipv4_ips": 285235455
+      "ipv6": 1312,
+      "ipv4_ips": 285235967
     },
     "discord": {
       "total": 13,
@@ -537,17 +537,17 @@
         "private"
       ],
       "site_count": 107879,
-      "ip_count": 5435,
-      "total": 113314
+      "ip_count": 5442,
+      "total": 113321
     },
     "proxy": {
       "site_assets": [
         "proxy"
       ],
       "ip_assets": [],
-      "site_count": 25993,
+      "site_count": 25994,
       "ip_count": 0,
-      "total": 25993
+      "total": 25994
     },
     "gfw": {
       "site_assets": [
